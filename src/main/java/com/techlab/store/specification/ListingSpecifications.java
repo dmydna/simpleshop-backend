@@ -85,17 +85,19 @@ public class ListingSpecifications {
     public static Specification<Listing> priceInRange(BigDecimal min, BigDecimal max) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            
+            if (min != null) {
+                predicates.add(cb.ge(root.get("price"), min));
+            }
+
+            if (max != null) {
+                predicates.add(cb.le(root.get("price"), max));
+            }
 
             if (predicates.isEmpty()) {
                 return null; // No aplica ningún filtro de precio
             }
             
-            if (min != null) {
-                predicates.add(cb.ge(root.get("price"), min));
-            }
-            if (max != null) {
-                predicates.add(cb.le(root.get("price"), max));
-            }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
     }
