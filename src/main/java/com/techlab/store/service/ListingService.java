@@ -112,12 +112,12 @@ public class ListingService {
 
         Integer defaultLimit = 4;
         Integer maxLimit = 8;
-        
+
         Integer setLimit = defaultLimit;
 
         if( limit != null){
             if(limit > maxLimit){
-                setLimit = maxLimit;     
+                setLimit = maxLimit;
             }else{
                 setLimit = limit;
             }
@@ -146,16 +146,16 @@ public class ListingService {
     public Listing limitReviews(Listing listing, Integer limit) {
         if (listing.getProduct() != null) {
             List<Review> originalReviews = listing.getProduct().getReviews();
-            
+
             // Filtrar y ordenar
             List<Review> filteredReviews = originalReviews.stream()
                 .filter(r -> r.getStatus() == ReviewStatus.ACTIVE)
                 .sorted(Comparator.comparing(Review::getCreatedAt).reversed())
                 .limit(limit)
                 .collect(Collectors.toList());
-            
+
             // SOLUCIÓN: Mantener la misma referencia de lista
-            originalReviews.clear(); 
+            originalReviews.clear();
             originalReviews.addAll(filteredReviews);
         }
         return listing;
@@ -167,13 +167,17 @@ public class ListingService {
     }
 
     public Page<Listing> filter(
+            String query,
+            String type,
             String title,
             String category,
             List<String> tags,
-            BigDecimal min, 
+            BigDecimal min,
             BigDecimal max,
             ListingStatus status,
             String availability,
+            String sku,
+            String brand,
             Pageable pageable
     ) {
 
@@ -185,8 +189,11 @@ public class ListingService {
             ListingSpecifications.hasAvailability(availability),
             ListingSpecifications.hasStatus(status),
             ListingSpecifications.hasTitle(title),
+            ListingSpecifications.searchBy(query, type),
             ListingSpecifications.hasTags(tags),
-            ListingSpecifications.priceInRange(min, max)
+            ListingSpecifications.priceInRange(min, max),
+            ListingSpecifications.hasSku(sku),
+            ListingSpecifications.hasBrand(brand)
         );
         return listingRepository.findAll(spec, pageable);
     }
@@ -206,31 +213,31 @@ public class ListingService {
         if (currentStatus == ListingStatus.DELETED) {
             throw new ListingHasDeletedException(listing.getId());
         }
-    
+
         // 2. Validar la transición permitida según la jerarquía
         if (!EnumUtils.isStatusTransitionAllowed(currentStatus, newStatus)) {
-            log.warn("Transición no permitida de {} a {} para listing ID {}", 
+            log.warn("Transición no permitida de {} a {} para listing ID {}",
                 currentStatus, newStatus, listing.getId());
             return listing;
         }
-    
+
         // 3. Ejecutar lógica específica antes del cambio de estado
         if (newStatus == ListingStatus.DELETED) {
             deleteById(listing.getId()); // Soft delete
         }
-    
+
         // 4. Lógica específica para publicar (DRAFT -> ACTIVE)
         if (currentStatus == ListingStatus.DRAFT && newStatus == ListingStatus.ACTIVE) {
             publishListing(listing);
         }
-    
+
         // 5. Actualizar estado y fecha
         listing.setStatus(newStatus);
         listing.setUpdatedAt(LocalDateTime.now());
-        
+
         listingRepository.save(listing);
 
-        return listing; 
+        return listing;
     }
 
 
@@ -261,9 +268,9 @@ public class ListingService {
     // CHECKME actualiza imagenes de lista.
     @Transactional
     public Listing updateById(
-        Long id, 
-        Listing update, 
-        MultipartFile[] files, 
+        Long id,
+        Listing update,
+        MultipartFile[] files,
         String sku
     ) {
 
@@ -271,7 +278,7 @@ public class ListingService {
 
         Listing listing = listingRepository.findById(id)
             .orElseThrow(() -> new ListingNotFoundException(update.getId()));
-        
+
         ListingStatus status = listing.getStatus();
 
         // Logica de status == DELETED
@@ -280,7 +287,7 @@ public class ListingService {
             throw new ListingHasDeletedException(update.getId());
         }
 
-        if(update.getStock() < 0){  
+        if(update.getStock() < 0){
             throw new RuntimeException("Error al Actualizar a Stock (No admite Valor Negativo)");
         }
 
@@ -298,17 +305,17 @@ public class ListingService {
         if(!listing.getImages().equals(update.getImages())){
             updateImages(listing, update.getImages(), files);
         }
-        
+
         if(!listing.getStock().equals(update.getStock())){
             log.info("actualizando stock de listing (ID {})...", listing.getId());
             updateStock(listing, update.getStock());
-        }  
+        }
 
 
         // Mapear datos actualizados
         listingMapper.updateFromEntity(update, listing);
 
- 
+
         listing.setUpdatedAt(LocalDateTime.now());
 
 
@@ -324,7 +331,7 @@ public class ListingService {
         log.info("actualizando stock {}...", listing.getStock());
         inventoryService.updateInventoryStatus(listing);
         listing.setUpdatedAt(LocalDateTime.now());
-        
+
         return listingRepository.save(listing);
     }
 
@@ -349,8 +356,8 @@ public class ListingService {
 
     @Transactional
     public List<String> updateImages(
-            Listing listing, 
-            List<String> updatedImages, 
+            Listing listing,
+            List<String> updatedImages,
             MultipartFile[] files
         ){
 
@@ -361,7 +368,7 @@ public class ListingService {
         log.info("🔔 Actualizando imagenes de listing con ID {}...", listing.getId());
         List<String> currentImages = listing.getImages();
         // Busco las imágenes que ya no están en el nuevo DTO
-        List<String> deletedImages = 
+        List<String> deletedImages =
             currentImages
                 .stream()
                 .filter(e -> !updatedImages.contains(e))
@@ -378,15 +385,15 @@ public class ListingService {
 
 
     public List<String> updateImagesById(
-            Long id, 
-            List<String> updatedImages, 
+            Long id,
+            List<String> updatedImages,
             MultipartFile[] files
         ){
 
         log.info("🔔 Actualizando imagenes de listing con ID {}...", id);
         Listing listing = this.listingRepository.findActiveById(id)
             .orElseThrow(() -> new ListingNotFoundException(id));
-        
+
         return updateImages(listing, updatedImages, files);
     }
 
@@ -481,7 +488,3 @@ public class ListingService {
     }
 
 }
-
-
-
-

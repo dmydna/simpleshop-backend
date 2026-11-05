@@ -37,6 +37,8 @@ public class ProfileService {
     }
 
     public Page<ProfileDTO> filter(
+            String query,
+            String tquery,
             String username,
             String clientname,
             String email,
@@ -44,7 +46,7 @@ public class ProfileService {
     ){
 
         return userService
-           .filter(username, clientname, email, pageable)
+           .filter(query, tquery, username, clientname, email, pageable)
            .map(user -> profileMapper.toDto(user, user.getClient()));
     }
 

@@ -61,7 +61,7 @@ public class DevController {
     private final ProductService productService;
     private final ProductMapper productMapper;
     private final ProductDevService productDevService;
-    // USER 
+    // USER
     private final UserService userService;
     private final UserMapper userMapper;
     private final UserDevService userDevService;
@@ -71,9 +71,9 @@ public class DevController {
     private final AuthDevService authDevService;
 
 
-    // Nota: 
+    // Nota:
     // Los endpoints: `/product/bulk`, `/auth/bulk` seran eliminados.
-    // Usar endpoint `/listings/bulk`, que integra todas las funciones bulk (Todo en Uno). 
+    // Usar endpoint `/listings/bulk`, que integra todas las funciones bulk (Todo en Uno).
     @PostMapping("/listings/bulk")
     public ResponseEntity<List<ListingDTO>> createPosts(@RequestBody List<ListingDTO> listings) {
         // El service debe usar saveAll()
@@ -85,7 +85,7 @@ public class DevController {
     }
 
 
-    // @deprecated: este metodo no fue actualizado hace mucho y sera eliminado. 
+    // @deprecated: este metodo no fue actualizado hace mucho y sera eliminado.
     @PostMapping("/products/bulk")
     public ResponseEntity<List<Product>> createProducts(@RequestBody List<Product> products) {
         // El service debe usar saveAll()
@@ -94,7 +94,7 @@ public class DevController {
         return ResponseEntity.status(HttpStatus.CREATED).body(savedProducts);
     }
 
-    // @deprecated: este metodo no fue actualizado hace mucho y sera eliminado.  
+    // @deprecated: este metodo no fue actualizado hace mucho y sera eliminado.
     @PostMapping("/auth/bulk")
     public ResponseEntity<?> registerBulk(@RequestBody List<RegisterRequest> users) {
         List<User> savedUsers = authDevService.saveAll(users);
@@ -105,33 +105,40 @@ public class DevController {
 
     @GetMapping("/products")
     public ResponseEntity<Page<ProductDTO>> getAll(
+            @RequestParam(required = false, defaultValue = "") String query,
+            @RequestParam(required = false, defaultValue = "") String tquery,
             @RequestParam(required = false, defaultValue = "") String name,
             @RequestParam(required = false, defaultValue = "") String sku,
             @RequestParam(required = false, defaultValue = "") List<String> tags,
             @RequestParam(required = false, defaultValue = "") String category,
+            @RequestParam(required = false, defaultValue = "") String brand,
             @RequestParam(required = false, defaultValue = "ACTIVE") Status status,
             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity
                   .ok(productService
-                    .filter(name, sku, tags, category, status, pageable)
+                    .filter(query, tquery, name, sku, brand, tags, category, status, pageable)
                     .map(product -> productMapper.toDto(product)));
     }
 
 
     @GetMapping("/listings")
     public ResponseEntity<Page<ListingDTO>> getAll(
-            @RequestParam(required = false) String title,
+            @RequestParam(required = false, defaultValue = "") String query,
+            @RequestParam(required = false, defaultValue = "") String tquery,
+            @RequestParam(required = false, defaultValue = "") String title,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) List<String> tags,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(required = false) ListingStatus status,
             @RequestParam(required = false) String availability,
+            @RequestParam(required = false) String sku,
+            @RequestParam(required = false, defaultValue = "") String brand,
             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ResponseEntity
                 .ok(listingService
-                  .filter(title, category, tags, minPrice, maxPrice, status, availability,pageable)
+                  .filter(query, tquery, title, category, tags, minPrice, maxPrice, status, availability, sku, brand, pageable)
                   .map(listing -> listingMapper.toDto(listing)));
     }
 
@@ -139,6 +146,8 @@ public class DevController {
 
     @GetMapping("/users")
     public ResponseEntity<Page<UserDTO>> getAll(
+            @RequestParam(required = false, defaultValue = "") String query,
+            @RequestParam(required = false, defaultValue = "") String tquery,
             @RequestParam(required = false) String username,
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String clientname,
@@ -146,13 +155,15 @@ public class DevController {
     ) {
         // El Service decide si usa filtros o si devuelve todo
         return ResponseEntity
-                 .ok(userService.filter(username, email, clientname, pageable)
+                 .ok(userService.filter(query, tquery, username, email, clientname, pageable)
                  .map(user -> userMapper.toDto(user)));
     }
 
 
     @GetMapping("/profiles")
     public ResponseEntity<Page<ProfileDTO>> getProfiles(
+            @RequestParam(required = false) String query,
+            @RequestParam(required = false) String tquery,
             @RequestParam(required = false) String username,
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String clientname,
@@ -160,7 +171,7 @@ public class DevController {
     ) {
         // El Service decide si usa filtros o si devuelve todo
         return ResponseEntity
-                 .ok(profileService.filter(username, email, clientname, pageable));
+                 .ok(profileService.filter(query, tquery, username, email, clientname, pageable));
     }
 
 

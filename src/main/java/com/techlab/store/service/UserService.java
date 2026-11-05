@@ -48,7 +48,7 @@ public class UserService {
     public String findUsernameByEmail(String email){
         String user = userRepository.findUsernameByEmail(email)
             .orElseThrow(() -> new RuntimeException("Username no encontrado"));
-        return user; 
+        return user;
     }
 
     public User create(RegisterRequest request){
@@ -78,7 +78,7 @@ public class UserService {
 
     public User unbanUser(Long id){
         User user = getById(id);
-        if( user.getStatus().equals(UserStatus.BANNED) 
+        if( user.getStatus().equals(UserStatus.BANNED)
           && user.getBanExpiresAt() == null ){
             throw new RuntimeException("Nose puede deshacer Baneo Permanente");
         }
@@ -89,21 +89,21 @@ public class UserService {
 
     public User banUser(Long id, BanRequest request) {
         User user = getById(id);
-        
+
         LocalDateTime currenTime = LocalDateTime.now();
 
         user.setStatus(UserStatus.BANNED);
         user.setBannedAt(currenTime);
         user.setBanReason(request.banReason());
-        
-        if (Boolean.TRUE.equals(request.isPermanent()) || 
-            Integer.valueOf(-1).equals(request.banDays())) 
+
+        if (Boolean.TRUE.equals(request.isPermanent()) ||
+            Integer.valueOf(-1).equals(request.banDays()))
         {
             user.setBanExpiresAt(null); // Ban Permanente
         } else {
             user.setBanExpiresAt(currenTime.plusDays(request.banDays()));
         }
-        
+
         return userRepository.save(user);
     }
 
@@ -173,14 +173,17 @@ public class UserService {
 
 
     public Page<User> filter(
+            String query, // search by keyword
+            String type,  // (opcional) type query
             String username,
-            String clientname,
             String email,
+            String clientname,
             Pageable pageable
     ) {
         // Iniciamos con una especificación base: solo usuarios no eliminados
         Specification<User> spec = Specification.allOf(
             UserSpecifications.isNotDeleted(),
+            UserSpecifications.searchBy(query, type),
             UserSpecifications.hasUsername(username),
             UserSpecifications.hasEmail(email),
             UserSpecifications.hasClientName(clientname)

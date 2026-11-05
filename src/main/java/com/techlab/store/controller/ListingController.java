@@ -43,7 +43,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 
-/* TODO: para mejor control y flujo sobre DRAFTs, 
+/* TODO: para mejor control y flujo sobre DRAFTs,
   considerar:
   -  implementar metodos con dto dedicados para creacion y actualizacion.
   -  implementar de ser necesario, service dedidaco.
@@ -74,7 +74,7 @@ public class ListingController {
         @RequestPart(value = "files", required = false) MultipartFile[] files
     ) {
         Listing entity = listingMapper.toEntity(dto);
-        Listing saveListing = listingService.create(entity, files); 
+        Listing saveListing = listingService.create(entity, files);
         ListingDTO response = listingMapper.toDto(saveListing);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -107,14 +107,14 @@ public class ListingController {
         @PathVariable String hash
     ){
         Long id = hashidService.decode(hash);
-        boolean isAdmin = authService.isAuthUserAdmin(); 
+        boolean isAdmin = authService.isAuthUserAdmin();
         Listing entity = listingService.getPublicListingById(id, limitReviews);
         ListingStatus status = entity.getStatus();
         if(!isAdmin && ( status.equals(ListingStatus.DRAFT) )){
             throw new AccessDeniedException("Usuario no autorizado para acceder a este recurso");
         }
          Map<String, Object> response = new HashMap<>();
-        
+
         if(status.equals(ListingStatus.DRAFT)){
             log.info("🔔 GET listing draft...");
             response.put("listing", listingMapper.toDraftDto(entity));
@@ -130,22 +130,29 @@ public class ListingController {
     // GET ALL
     @GetMapping
     public ResponseEntity<Page<ListingSummary>> getAll(
-        @RequestParam(required = false) String title,
+        @RequestParam(required = false, defaultValue = "") String query, // search by
+        @RequestParam(required = false, defaultValue = "") String type, // (opcional) type search
+        @RequestParam(required = false, defaultValue = "") String title,
         @RequestParam(required = false) String category,
         @RequestParam(required = false) List<String> tags,
         @RequestParam(required = false) BigDecimal minPrice,
         @RequestParam(required = false) BigDecimal maxPrice,
         @RequestParam(required = false) ListingStatus status,
         @RequestParam(required = false) String availabilityStatus,
+        @RequestParam(required = false, defaultValue = "") String sku,
+        @RequestParam(required = false, defaultValue = "") String brand,
         @RequestParam(required = false, defaultValue = "false") Boolean includeTags,
         @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        
-        boolean isAdmin = authService.isAuthUserAdmin(); 
+
+        boolean isAdmin = authService.isAuthUserAdmin();
         ListingStatus filterStatus = isAdmin ? status : ListingStatus.ACTIVE;
         Page<Listing> filtered = listingService
-             .filter(title, category, tags, minPrice, maxPrice, filterStatus, availabilityStatus, pageable);
-        
+             .filter(
+                 query, type, title ,category, tags, minPrice, maxPrice,
+                 filterStatus, availabilityStatus, sku, brand, pageable
+             );
+
         if(includeTags){
             return ResponseEntity
                     .ok(filtered.map(listing -> this.listingMapper.toSummaryFull(listing)));
@@ -190,8 +197,8 @@ public class ListingController {
     @PreAuthorize("hasAuthority('ADMIN')")
     @PostMapping("/{hash}/upload-single")
     public ResponseEntity<?> uploadSingle(
-        @PathVariable String hash, 
-        @RequestParam("file") MultipartFile file) 
+        @PathVariable String hash,
+        @RequestParam("file") MultipartFile file)
     {
         Long id = hashidService.decode(hash);
         String url = listingService.addSingleImage(id, file);
@@ -202,8 +209,8 @@ public class ListingController {
     @PreAuthorize("hasAuthority('ADMIN')")
     @PostMapping("/{hash}/upload-multiple")
     public ResponseEntity<?> uploadMultiple(
-        @PathVariable String hash, 
-        @RequestParam("files") MultipartFile[] files) 
+        @PathVariable String hash,
+        @RequestParam("files") MultipartFile[] files)
     {
         Long id = hashidService.decode(hash);
         List<String> urls = listingService.addMultiImages(id, files);
@@ -229,8 +236,8 @@ public class ListingController {
     // UPDATE STATUS
     @PreAuthorize("hasAuthority('ADMIN')")
     @PatchMapping("/{hash}/status")
-    public ResponseEntity<ListingDTO> updateStatus( 
-        @PathVariable String hash, 
+    public ResponseEntity<ListingDTO> updateStatus(
+        @PathVariable String hash,
         @RequestBody  Map<String, ListingStatus> request) {
         Long id = hashidService.decode(hash);
         Listing listing = listingService.updateStatusById(id, request.get("status"));

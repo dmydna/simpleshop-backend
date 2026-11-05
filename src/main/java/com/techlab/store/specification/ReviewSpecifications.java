@@ -12,8 +12,6 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class ReviewSpecifications {
-    private final StringUtils stringUtils;
-
 
     public static Specification<Review> hasUserId(Long userId) {
         return (root, query, cb) -> {

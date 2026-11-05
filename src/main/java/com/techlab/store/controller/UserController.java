@@ -132,12 +132,14 @@ public class UserController {
     // GET-ALL
     @GetMapping
     public ResponseEntity<Page<UserDTO>> getAll(
+            @RequestParam(required = false, defaultValue = "") String query, // search by keyword
+            @RequestParam(required = false, defaultValue = "") String type,  // (optional) type search
             @RequestParam(required = false) String username,
-            @RequestParam(required = false) String email,
             @RequestParam(required = false) String clientname,
+            @RequestParam(required = false) String email,
             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         Page<UserDTO> response = userService
-                .filter(username, email, clientname, pageable)
+                .filter(query, type, username, email, clientname, pageable)
                 .map(user -> userMapper.toDto(user));
         return ResponseEntity.ok(response);
     }

@@ -87,15 +87,20 @@ public class ProductController {
     // GET ALL
     @GetMapping
     public ResponseEntity<Page<ProductDTO>> findByFilter(
+            @RequestParam(required = false, defaultValue = "") String query,
+            @RequestParam(required = false, defaultValue = "") String type,
             @RequestParam(required = false, defaultValue = "") String name,
             @RequestParam(required = false, defaultValue = "") String sku,
+            @RequestParam(required = false, defaultValue = "") String brand,
             @RequestParam(required = false, defaultValue = "") List<String> tags,
             @RequestParam(required = false, defaultValue = "") String category,
             @RequestParam(required = false, defaultValue = "") Status status,
             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
-        boolean isAdmin = authService.isAdmin(); 
+        boolean isAdmin = authService.isAdmin();
         Status filterStatus = isAdmin ? status : Status.ACTIVE;
-        Page<Product> filtered = productService.filter(name, sku, tags, category, filterStatus, pageable);
+        Page<Product> filtered = productService.filter(
+            query, type, name, sku,  brand, tags, category, filterStatus, pageable
+        );
 
         return ResponseEntity.ok(filtered.map(p -> this.productMapper.toDto(p)));
     }
@@ -124,8 +129,8 @@ public class ProductController {
     // UPDATE STATUS
     @PreAuthorize("hasAuthority('ADMIN')")
     @PatchMapping("/{hash}/status")
-    public ResponseEntity<ProductDTO> updateStatus( 
-        @PathVariable String hash, 
+    public ResponseEntity<ProductDTO> updateStatus(
+        @PathVariable String hash,
         @RequestBody  Map<String, Status> request) {
         Long id = hashidService.decode(hash);
         Product product = productService.updateStatusById(id, request.get("status"));

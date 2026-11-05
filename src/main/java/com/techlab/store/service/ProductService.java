@@ -44,8 +44,11 @@ public class ProductService {
     }
 
     public Page<Product> filter(
+            String query,
+            String type,
             String name,
             String sku,
+            String brand,
             List<String> tags,
             String category,
             Status status,
@@ -54,28 +57,15 @@ public class ProductService {
         Specification<Product> spec = Specification.allOf(
             ProductSpecifications.isNotDeleted(),
             ProductSpecifications.hasStatus(status),
-            ProductSpecifications.hasName(name),
+            ProductSpecifications.searchBy(query, type),
             ProductSpecifications.hasSku(sku),
             ProductSpecifications.hasTags(tags),
+            ProductSpecifications.hasBrand(brand),
             ProductSpecifications.hasCategory(category)
         );
 
         return productRepository.findAll(spec, pageable);
     }
-
-    // TODO: eliminar filterDTO
-    public Page<ProductDTO> findByFilter(
-            String name,
-            String sku,
-            List<String> tags,
-            String category,
-            Status status,
-            Pageable pageable) {
-
-        return filter(name, sku, tags, category, status, pageable)
-            .map(product -> this.productMapper.toDto(product));
-    }
-
 
     @Transactional
     public Product updateStatusById(Long id, Status newStatus){
@@ -90,7 +80,7 @@ public class ProductService {
 
         // 2. Validar la transición permitida según la jerarquía
         if (!EnumUtils.isStatusTransitionAllowed(currentStatus, newStatus)) {
-            log.warn("Transición no permitida de {} a {} para product ID {}", 
+            log.warn("Transición no permitida de {} a {} para product ID {}",
                 currentStatus, newStatus, id);
             return product;
         }
@@ -121,7 +111,7 @@ public class ProductService {
     }
 
 
-    
+
 
     public boolean isDeleted(Long id) {
         Product entity = productRepository.findById(id)
