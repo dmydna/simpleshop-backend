@@ -5,6 +5,7 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -33,12 +34,19 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor 
 public class JwtTokenProvider {
-    // Esta es tu "firma". En producción debe ser secreta y larga.
 
     private final UserDetailsService userDetailsService;
-    private static final String SECRET_KEY = "tu_clave_secreta_super_larga_y_segura_para_el_backend_de_techlab";
+    private final String secretKey;
+
+    public JwtTokenProvider(
+            UserDetailsService userDetailsService,
+            @Value("${app.jwt.secret}") String secretKey
+    ) {
+        this.userDetailsService = userDetailsService;
+        this.secretKey = secretKey;
+    }
+
 
     // Añade este método o modifica el existente
     public String generateToken(UserDetails userDetails) {
@@ -84,7 +92,7 @@ public class JwtTokenProvider {
 
 
     private Key getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(Base64.getEncoder().encodeToString(SECRET_KEY.getBytes()));
+        byte[] keyBytes = Decoders.BASE64.decode(Base64.getEncoder().encodeToString(this.secretKey.getBytes()));
         return Keys.hmacShaKeyFor(keyBytes);
     }
 

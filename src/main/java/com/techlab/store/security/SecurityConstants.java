@@ -1,5 +1,6 @@
 package com.techlab.store.security;
 
+
 public final class SecurityConstants {
 
     // 1. Constructor privado para evitar que la clase sea instanciada

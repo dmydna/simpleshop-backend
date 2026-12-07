@@ -17,7 +17,7 @@ spring:
   datasource:
     driver-class-name: ${DB_DRIVER:com.mysql.cj.jdbc.Driver}
     url: ${DB_URL:jdbc:mysql://db:3306/techlabdb}
-    username: ${DB_ROOT_USER:root}
+    username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:root}
 
   sql:
@@ -43,4 +43,4 @@ spring:
 spring.main.allow-bean-definition-overriding: true
 
 server:
-  port: 8080
+  port: ${PORT_BACKEND:8080}
