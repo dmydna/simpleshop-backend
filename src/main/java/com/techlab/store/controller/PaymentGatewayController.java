@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.techlab.store.dto.PaymentRequest;
+import com.techlab.store.dto.PaymentSessionContext;
 import com.techlab.store.dto.TokenRequest;
 import com.techlab.store.service.HashidService;
 import com.techlab.store.service.PaymentGatewayService;
@@ -30,9 +31,13 @@ public class PaymentGatewayController {
         return ResponseEntity.ok(token);
     }
 
+    // NOTA: Para que validateToken solo reciba token: 
+    // Tengo que crear el estado "IN_PROCESS" en orders.
+    // (sera la unica orden con ese estado) 
+    // Luego puedo sacar userId del usuario logeado y sacar su orden en proceso. 
     @PostMapping("/validate")
-    public ResponseEntity<?> validateToken(@RequestBody TokenRequest tokenRequest) {
-        Boolean result = paymentGatewayService.validateToken(tokenRequest.token());
+    public ResponseEntity<?> validateToken(@RequestBody TokenRequest tokenRequest, PaymentSessionContext expectedContext) {
+        Boolean result = paymentGatewayService.validateToken(tokenRequest.token(), expectedContext);
         return ResponseEntity.ok(result);
     }
 }
