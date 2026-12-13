@@ -11,13 +11,20 @@ import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
-
+import org.springframework.beans.factory.annotation.Value;
 
 @Slf4j
 @Service
 public class PaymentGatewayService {
 
-    private static final String SECRET_KEY = "tu_clave_secreta_32_caracteres_12345678";
+    private final String secretKey;
+
+    // HACK: Usamos la misma secret_key que security 
+    public PaymentGatewayService(
+        @Value("${app.jwt.secret}") String secretKey
+    ) {
+        this.secretKey = secretKey;
+    }
 
     public String generateToken(Long orderId, String userEmail) {
         log.info("🔔 Generando token de compra para la order con id {} ...", orderId);
@@ -27,7 +34,7 @@ public class PaymentGatewayService {
                     .claim("userEmail", userEmail)
                     .setIssuedAt(new Date())
                     .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 10)) // 10 min
-                    .signWith(Keys.hmacShaKeyFor(SECRET_KEY.getBytes()))
+                    .signWith(Keys.hmacShaKeyFor(secretKey.getBytes()))
                     .compact();
         } catch (Exception e) {
             throw new RuntimeException("Error generando token", e);
@@ -38,7 +45,7 @@ public class PaymentGatewayService {
         log.info("🔔 Validando token de compra ...");
         try {
             Jws<Claims> claims = Jwts.parserBuilder()
-                    .setSigningKey(Keys.hmacShaKeyFor(SECRET_KEY.getBytes()))
+                    .setSigningKey(Keys.hmacShaKeyFor(secretKey.getBytes()))
                     .build()
                     .parseClaimsJws(token);
 
