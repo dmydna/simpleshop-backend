@@ -217,6 +217,17 @@ public class ReviewService {
 
 
 
+    public Review getByUserIdAndListingId(Long userId, Long listingId){
+        Review review = this.reviewRepository.findOneByUserIdAndProductId(userId, listingId)
+                .orElseThrow(() -> new RuntimeException("Review no encontrada"));
+        if (review.getDeletedAt() != null) {
+            throw new RuntimeException("Review con Id: "+ review.getId() +" fue Eliminado");
+        }
+        return review;        
+    }
+
+
+
     public Review getById(Long id){
         Review review = this.reviewRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Review no encontrada"));
@@ -243,6 +254,17 @@ public class ReviewService {
         );
 
         return reviewRepository.findAll(spec, pageable);
+    }
+
+
+    // OrderItem deberia ser unico
+    public Review getByOrderItemId(Long id) {
+         Review review = this.reviewRepository.findByOrderItemId(id)
+                .orElseThrow(() -> new RuntimeException("Review no encontrada"));
+        if (review.getDeletedAt() != null) {
+            throw new RuntimeException("Review con Id: "+ review.getId() +" fue Eliminado");
+        }
+        return review;   
     }
 
 

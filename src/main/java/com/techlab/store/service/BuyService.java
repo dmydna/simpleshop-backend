@@ -14,12 +14,14 @@ import com.techlab.store.dto.PaymentSessionContext;
 import com.techlab.store.entity.Order;
 import com.techlab.store.entity.OrderItem;
 import com.techlab.store.entity.Review;
+import com.techlab.store.entity.User;
 import com.techlab.store.repository.OrderItemRepository;
 import com.techlab.store.repository.OrderRepository;
 import com.techlab.store.enums.OrderStatus;
 import com.techlab.store.specification.OrderItemSpecifications;
+import lombok.extern.slf4j.Slf4j;
 
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BuyService {
@@ -38,25 +40,35 @@ public class BuyService {
         // Chequiamos token de pasarela valido.
         System.out.println("\n confirmPayment -> Token "+ encriptedToken + "\n");
 
-
-
         if (!processPayment(encriptedToken, expectedToken)) {
             order.setStatus(OrderStatus.CANCELLED);
 //            orderService.deleteOrderAndRestoreStock(orderId);
             throw new ValidationException("Payment failed");
         }
 
+        if(!order.getStatus().equals(OrderStatus.PENDING)){
+            throw new ValidationException("Payment failed");
+        }
+
+        User user = order.getClient().getUser();
+
         // crea reviews (con status pendiente) para cada producto comprado
         order.getItems().forEach(item -> {
-
-            Review review = reviewService
-              .createPendingReview(
-                item, 
-                order.getClient().getUser() 
-            );
-
-            item.setReview(review);  
-
+            Review existingReview;
+            try {
+                existingReview = reviewService.getByOrderItemId(item.getId());
+            } catch (RuntimeException e) {
+                log.warn("No se encontró review para orderItemId={}: {}", item.getId(), e.getMessage());
+                existingReview = null;
+            }
+        
+            if (existingReview == null) {
+                Review review = reviewService.createPendingReview(
+                        item,
+                        order.getClient().getUser()
+                );
+                item.setReview(review);
+            }
         });
 
         order.setStatus(OrderStatus.PAID);

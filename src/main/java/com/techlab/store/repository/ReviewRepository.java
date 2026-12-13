@@ -32,4 +32,6 @@ public interface ReviewRepository extends JpaRepository<Review,Long>, JpaSpecifi
     Optional<Review> findOneByUserIdAndProductId(@Param("userId") Long userId, @Param("productId") Long productId);
 
 
+    @Query("SELECT r FROM Review r WHERE r.orderItem.id = :id")
+    Optional<Review> findByOrderItemId(Long id);
 }
