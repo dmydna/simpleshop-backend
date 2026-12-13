@@ -20,6 +20,8 @@ import com.techlab.store.dto.UserSummary;
 import com.techlab.store.entity.User;
 import com.techlab.store.enums.Role;
 import com.techlab.store.enums.UserStatus;
+import com.techlab.store.exceptions.ErrorCode;
+import com.techlab.store.exceptions.CustomExceptions.AppError;
 import com.techlab.store.exceptions.CustomExceptions.UserHasDeletedException;
 import com.techlab.store.exceptions.CustomExceptions.UserNotFoundException;
 import com.techlab.store.mapper.UserMapper;
@@ -53,7 +55,8 @@ public class UserService {
 
     public User create(RegisterRequest request){
         if (userRepository.existsByUsername(request.username())) {
-            throw new RuntimeException("El nombre de usuario ya está en uso");
+            throw new AppError(ErrorCode.USERNAME_ALREADY_EXISTS);
+            //throw new RuntimeException("El nombre de usuario ya está en uso");
         }
         User user = new User();
         user.setUsername(request.username());

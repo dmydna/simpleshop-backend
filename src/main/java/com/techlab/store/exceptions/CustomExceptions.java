@@ -144,4 +144,36 @@ public class CustomExceptions {
             super("El User con ID " + id + " no fue encontrado.");
         }
     }
+
+
+    public static class AppError extends RuntimeException {
+    
+        private final ErrorCode code;
+        private final Object details;
+    
+        public AppError(ErrorCode code) {
+            this(code, null, null);
+        }
+    
+        public AppError(ErrorCode code, Object details) {
+            this(code, details, null);
+        }
+    
+        public AppError(ErrorCode code, Object details, String customMessage) {
+            super(customMessage != null ? customMessage : code.getDefaultMessage());
+            this.code = code;
+            this.details = details;
+        }
+    
+        public ErrorCode getCode() {
+            return code;
+        }
+    
+        public Object getDetails() {
+            return details;
+        }
+    }
+
+
+
 }

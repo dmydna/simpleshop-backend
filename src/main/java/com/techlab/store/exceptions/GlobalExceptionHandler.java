@@ -5,6 +5,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.techlab.store.exceptions.CustomExceptions.AppError;
 import com.techlab.store.exceptions.CustomExceptions.UserNotFoundException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.security.access.AccessDeniedException;
@@ -111,4 +113,14 @@ public class GlobalExceptionHandler {
 
         return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
     }
+
+
+    @ExceptionHandler(AppError.class)
+    public ResponseEntity<ApiErrorResponse> handleAppError(AppError ex) {
+        ErrorCode code = ex.getCode();
+        ApiErrorResponse body = ApiErrorResponse.of(code, ex.getMessage(), ex.getDetails());
+        return ResponseEntity.status(code.getHttpStatus()).body(body);
+    }
+
+
 }
