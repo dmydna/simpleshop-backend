@@ -4,6 +4,8 @@ import java.util.Date;
 
 import org.springframework.stereotype.Service;
 
+import com.techlab.store.dto.PaymentSessionContext;
+
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
@@ -32,7 +34,7 @@ public class PaymentGatewayService {
         }
     }
 
-    public Boolean validateToken(String token) {
+    public Boolean validateToken(String token, PaymentSessionContext expectedContext) {
         log.info("🔔 Validando token de compra ...");
         try {
             Jws<Claims> claims = Jwts.parserBuilder()
@@ -40,11 +42,14 @@ public class PaymentGatewayService {
                     .build()
                     .parseClaimsJws(token);
 
-            String orderId = claims.getBody().getSubject();
-            String userEmail = claims.getBody().get("userEmail", String.class);
+            String tokenOrderId = claims.getBody().getSubject();
+            String tokenEmail = claims.getBody().get("userEmail", String.class);
 
-            log.info("✅ Token válido para order_id: {}, user_mail: {} ...", orderId, userEmail);
-            return true;
+            log.info("✅ Token válido para order_id: {}, user_mail: {} ...", tokenOrderId, tokenEmail);
+            boolean matchesEmail = expectedContext.email().equals(tokenEmail);
+            boolean matchesOrder = String.valueOf(expectedContext.orderId()).equals(tokenOrderId);
+
+            return matchesEmail && matchesOrder;
         } catch (Exception e) {
             throw new RuntimeException("Token inválido o expirado", e);
         }

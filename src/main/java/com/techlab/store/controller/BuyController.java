@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.techlab.store.dto.OrderItemDto;
 import com.techlab.store.dto.PaymentConfirmRequest;
+import com.techlab.store.dto.PaymentSessionContext;
 import com.techlab.store.entity.OrderItem;
 import com.techlab.store.entity.User;
 import com.techlab.store.enums.OrderStatus;
@@ -48,11 +49,16 @@ public class BuyController {
         log.info("🔔 Se valida compra con el request {}", request);
 
         User user = profileService.getMyUser(authentication);
+
+        PaymentSessionContext expectedToken = new PaymentSessionContext(
+            hashidService.decode(request.orderId()),
+            user.getEmail()
+        );
+
         boolean success = buyService
             .confirmPayment(
-                hashidService.decode(request.orderId()), 
                 request.paymentToken(), 
-                user.getEmail()
+                expectedToken
             );
         if (success) return ResponseEntity.ok().build(); // 200 OK 
         return ResponseEntity.badRequest().build(); // 400 Bad Request

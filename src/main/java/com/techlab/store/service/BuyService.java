@@ -10,6 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
+import com.techlab.store.dto.PaymentSessionContext;
 import com.techlab.store.entity.Order;
 import com.techlab.store.entity.OrderItem;
 import com.techlab.store.entity.Review;
@@ -29,11 +30,17 @@ public class BuyService {
     private final OrderItemRepository orderItemRepository; 
 
     @Transactional
-    public boolean confirmPayment(Long orderId, String paymentToken, String userEmail) {
-        Order order = orderService.getById(orderId);
+    public boolean confirmPayment(String encriptedToken, PaymentSessionContext expectedToken) {
+
+
+
+        Order order = orderService.getById(expectedToken.orderId());
         // Chequiamos token de pasarela valido.
-        System.out.println("\n confirmPayment -> Token "+ paymentToken + "\n");
-        if (!processPayment(paymentToken)) {
+        System.out.println("\n confirmPayment -> Token "+ encriptedToken + "\n");
+
+
+
+        if (!processPayment(encriptedToken, expectedToken)) {
             order.setStatus(OrderStatus.CANCELLED);
 //            orderService.deleteOrderAndRestoreStock(orderId);
             throw new ValidationException("Payment failed");
@@ -65,11 +72,18 @@ public class BuyService {
 
 
     // Simulación de pago (en producción usar Stripe, PayPal, etc.)
-    public boolean processPayment(String token) {
+    public boolean processPayment(String token, PaymentSessionContext expectedToken) {
         // Aquí iría la lógica real de integración con pasarelas
         // Recibo un token y lo confirma.
         // Por ahora, simulamos éxito si el monto es positivo
-        return paymentGateWayService.validateToken(token);
+        boolean isValidToken = false;
+        try {
+            isValidToken = paymentGateWayService
+                .validateToken(token, expectedToken);
+        } catch(Exception e) {
+            System.out.println(e.getMessage());
+        }
+        return isValidToken;
     }
 
     public boolean refundPayment(BigDecimal amount) {
