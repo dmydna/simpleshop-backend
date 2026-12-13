@@ -135,9 +135,11 @@ public class OrderController {
     public ResponseEntity<?> cancelByHash(@PathVariable String hash) {
         User user = authService.getUser();
         Long orderId = hashidService.decode(hash);
-        boolean success = this.orderService.cancelUserOrderById(user.getId(),orderId);
-        
-        if (success) return ResponseEntity.ok().build(); // 200 OK
+
+        if(orderService.isOrderOwner(orderId, user.getId())){
+            boolean success = this.orderService.cancelUserOrderById(user.getId(),orderId);
+            if (success) return ResponseEntity.ok().build(); // 200 OK
+        } 
         return ResponseEntity.badRequest().build();
     }
 

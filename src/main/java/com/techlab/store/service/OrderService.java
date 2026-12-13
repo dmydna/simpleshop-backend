@@ -116,14 +116,29 @@ public class OrderService {
                 .collect(Collectors.toSet());
 
             order.getItems().removeIf(item -> 
-                failedIds.contains(item.getListing().getId())); 
+                    failedIds.contains(item.getListing().getId())); 
 
-            order.setFailedItems(failed);
+                order.setFailedItems(failed);
+            }
+
+            return order;
         }
 
-        return order;
-    }
 
+
+    public Boolean isOrderOwner(Long userId, Long orderId){
+        Order order = null;
+        try {
+            order = getById(orderId);
+        } catch(Exception e){
+            log.warn(e.getMessage());
+        }
+
+        if(order == null) return false;
+        // user y client comparten id
+        Long ownerId = order.getClient().getId();
+        return ownerId.equals(userId);
+    }
 
     // NOTA:
     // 1. Setea como inactiva Publicacion si se queda sin stock 
@@ -343,16 +358,21 @@ public class OrderService {
     }
 
 
-    public boolean cancelLastUserOrder(Long userId){
+    public boolean cancelLastUserOrder(Long userId) {
         Order order = orderRepository.findFirstByClientIdOrderByCreatedAtDesc(userId)
-        .orElse(null);
-        if(order != null) {
-            if (!order.getStatus().equals(OrderStatus.CANCELLED)) { return false; }
-            if (!order.getStatus().equals(OrderStatus.COMPLETED)) { return false; }
-            inventoryService.deleteOrderAndRestoreStock(order.getId());
-            return true;
+                .orElse(null);
+    
+        if (order == null) {
+            return false;
         }
-        return false;
+    
+        OrderStatus status = order.getStatus();
+        if (status == OrderStatus.CANCELLED || status == OrderStatus.COMPLETED) {
+            return false;
+        }
+    
+        inventoryService.deleteOrderAndRestoreStock(order.getId());
+        return true;
     }
 
 
