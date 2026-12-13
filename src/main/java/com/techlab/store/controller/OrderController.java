@@ -54,6 +54,7 @@ public class OrderController {
     private final HashidService hashidService;
 
     // CHECKME: cambio input a CreateOrderDTO
+    @PreAuthorize("hasAuthority('ADMIN')")
     @PostMapping("/{hash}")
     public ResponseEntity<?> createOrder(
             @PathVariable String hash,
