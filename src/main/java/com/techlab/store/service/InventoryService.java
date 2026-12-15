@@ -75,10 +75,6 @@ public class InventoryService {
 
 
 
-    // NOTA La Restauracion de stock:
-    // 1. Implica la eliminacion fisica de la mismo pedido.
-    // 2. La activacion de la publicacion con stock restaurado.
-    // public void deleteOrderAndRestoreStock(Long orderId)
     @Transactional
     public void deleteOrderAndRestoreStock(Long orderId) {
         Optional<Order> orderOpt = orderRepository.findById(orderId);
@@ -95,7 +91,7 @@ public class InventoryService {
             }
             // listingRepository.save(listing);
         }
-        orderRepository.delete(order);
+        orderRepository.save(order);
     }
 
 

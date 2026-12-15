@@ -58,7 +58,9 @@ public class ReviewService {
         Double totalRating = 0.0;
         Integer totalReview = reviews.size();
         for(Review rev : reviews){
-            totalRating += rev.getRating();
+            if(!rev.getStatus().equals(ReviewStatus.PENDING)){
+                totalRating += rev.getRating();
+            }
         }
         return (totalRating / totalReview);
     }

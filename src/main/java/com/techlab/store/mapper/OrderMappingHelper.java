@@ -15,9 +15,9 @@ import com.techlab.store.entity.OrderItem;
 import com.techlab.store.enums.OrderStatus;
 import com.techlab.store.service.HashidService;
 import com.techlab.store.service.ListingService;
-import com.techlab.store.service.ReviewService;
 import com.techlab.store.utils.EnumUtils;
 import com.techlab.store.utils.HashUtil;
+import com.techlab.store.utils.OrderItemHelper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,8 +55,20 @@ public class OrderMappingHelper {
     }
 
 
+    @Named("getFailedItems")
+    public List<OrderItem> getFaileOrderItems(List<OrderItem> items){
+        return OrderItemHelper.getFailedItems(items);
+    }
+
+    @Named("getValidItems")
+    public List<OrderItem> getValidItems(List<OrderItem> items){
+        return OrderItemHelper.getValidItems(items);
+    }
+
     @Named("calculateTotalQuantity")
     public Integer calculateTotalQuantity(List<OrderItem> items) {
-        return items == null ? 0 : items.stream().mapToInt(OrderItem::getQuantity).sum();
+        List<OrderItem> validItems = OrderItemHelper.getFailedItems(items);
+        //return items == null ? 0 : items.stream().mapToInt(OrderItem::getQuantity).sum();
+        return validItems == null ? 0 : validItems.stream().mapToInt(OrderItem::getQuantity).sum();
     }
 }

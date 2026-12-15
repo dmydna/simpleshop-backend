@@ -17,11 +17,13 @@ import com.techlab.store.entity.Listing;
 import com.techlab.store.entity.Order;
 import com.techlab.store.entity.OrderItem;
 import com.techlab.store.enums.ListingStatus;
+import com.techlab.store.enums.OrderItemStatus;
 import com.techlab.store.enums.OrderStatus;
 import com.techlab.store.repository.OrderItemRepository;
 import com.techlab.store.repository.OrderRepository;
 import com.techlab.store.specification.OrderItemSpecifications;
 import com.techlab.store.specification.OrderSpecifications;
+import com.techlab.store.utils.OrderItemHelper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,10 +60,11 @@ public class OrderService {
         return orderRepository.save(processedOrder);
     }
 
+    @Transactional
     public Order processOrder(Order order) {
-        List<OrderItem> failed = new ArrayList<>();
-        List<OrderItem> validItems = new ArrayList<>();
-        BigDecimal calculatedTotal = BigDecimal.ZERO;
+        if (order == null || order.getItems() == null) {
+            return order;
+        }
 
         for (OrderItem detail : order.getItems()) {
             Listing listing = detail.getListing();
@@ -69,38 +72,32 @@ public class OrderService {
             if (listing == null || !ListingStatus.ACTIVE.equals(listing.getStatus())) {
                 log.warn("[FALLO VALIDACIÓN] El listing no está ACTIVE. Item ID: {}, Estado: {}",
                         detail.getId(), listing != null ? listing.getStatus() : null);
-                failed.add(detail);
+                detail.setStatus(OrderItemStatus.FAILED);
                 continue;
             }
 
             if (!priceService.validateItemPrice(detail, listing)) {
                 log.warn("[FALLO VALIDACIÓN] El precio no coincide. Item ID: {}, Frontend: {}, Backend: {}",
                         detail.getId(), detail.getPriceAtPurchase(), priceService.getFinalPrice(listing));
-                failed.add(detail);
+                detail.setStatus(OrderItemStatus.FAILED);
                 continue;
             }
 
             if (!inventoryService.decreaseStock(listing.getId(), detail.getQuantity())) {
                 log.warn("[FALLO VALIDACIÓN] No hay suficiente stock para el listing ID: {}", listing.getId());
-                failed.add(detail);
+                detail.setStatus(OrderItemStatus.FAILED);
                 continue;
             }
 
-            validItems.add(detail);
-
-            if (detail.getPriceAtPurchase() != null) {
-                BigDecimal itemSubtotal = detail.getPriceAtPurchase()
-                        .multiply(BigDecimal.valueOf(detail.getQuantity()));
-                calculatedTotal = calculatedTotal.add(itemSubtotal);
-            }
+            detail.setStatus(OrderItemStatus.CONFIRMED);
         }
 
-        // Actualizamos ítems válidos, ítems fallidos y el total real calculado en
-        // backend
-        order.getItems().clear();
-        order.getItems().addAll(validItems);
-        order.setFailedItems(failed);
+        BigDecimal calculatedTotal = OrderItemHelper.calculateValidItemsTotal(order);
         order.setTotalAmount(calculatedTotal);
+
+        if (OrderItemHelper.getValidItems(order).isEmpty()) {
+            order.setStatus(OrderStatus.CANCELLED); // o el estado que uses cuando no queda ningún ítem válido
+        }
 
         return order;
     }
@@ -140,13 +137,14 @@ public class OrderService {
     }
 
     public void userCleanupExpiredPendingOrders(Long userId) {
-        // Eliminamos ordenes inpagas y restauramos stocks;
+        // Eliminamos órdenes impagas creadas hace más de 1 hora y restauramos stock
         List<Order> listOrders = orderRepository.findByClientIdAndStatus(userId, OrderStatus.PENDING);
+        LocalDateTime cutoff = LocalDateTime.now().minusHours(1);
+
         for (Order order : listOrders) {
-            // Eliminacion permanente. (1 hora despues de su emision)
-            LocalDateTime now = LocalDateTime.now();
-            if (order.getCreatedAt().isAfter(now.plusHours(1)))
+            if (order.getCreatedAt() != null && order.getCreatedAt().isBefore(cutoff)) {
                 inventoryService.deleteOrderAndRestoreStock(order.getId());
+            }
         }
     }
 
@@ -201,13 +199,11 @@ public class OrderService {
 
         if (newStatus == OrderStatus.CANCELLED) {
             log.warn("Pedido cancelado: Reponiendo stock.");
-            for (OrderItem detail : order.getItems()) {
-                Listing l = listingService.getById(detail.getListing().getId());
-                l.setStock(l.getStock() + detail.getQuantity());
-            }
+            inventoryService.deleteOrderAndRestoreStock(id);
+        } else {
+            order.setStatus(newStatus);
+            order.setUpdatedAt(LocalDateTime.now());
         }
-        order.setStatus(newStatus);
-        order.setUpdatedAt(LocalDateTime.now());
         return orderRepository.save(order);
     }
 

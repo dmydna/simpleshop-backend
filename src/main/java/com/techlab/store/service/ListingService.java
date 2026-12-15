@@ -90,16 +90,16 @@ public class ListingService {
 
 
     // FIXME: metodo deprecado
-    // -- Visits Counter
-    @Transactional
-    public void IncVisits(Long hash){
-        Listing listing = this.listingRepository.findActiveByHash(hash)
-            .orElseThrow(() -> new ListingNotFoundException());
-
-        Integer visits = listing.getVisits();
-        listing.setVisits(visits+1);
+    public void incVisits(Listing listing) {
+        if (listing == null) {
+            return;
+        }
+        log.info("INCREMENTA VISITA DE LISTING {}", listing.getId());
+    
+        int currentVisits = listing.getVisits() != null ? listing.getVisits() : 0;
+        listing.setVisits(currentVisits + 1);
+        this.listingRepository.save(listing);
     }
-
 
     // -- (EX) GET BY HASH
     public Listing getPublicListingById(Long id, Integer limit){

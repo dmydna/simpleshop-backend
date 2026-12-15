@@ -29,6 +29,8 @@ public interface OrderMapper {
     @Mapping(target = "meta.updatedAt", source = "updatedAt")
     @Mapping(target = "meta.deletedAt", source = "deletedAt")
     @Mapping(target = "totalQuantity", source = "items", qualifiedByName = "calculateTotalQuantity")
+    @Mapping(target = "items",         source = "items", qualifiedByName = "getValidItems")    
+    @Mapping(target = "failedItems",   source = "items", qualifiedByName = "getFailedItems")
     OrderComplete toFullDto(Order entity);
 
     @Mapping(source = "id", target = "id", qualifiedByName = "encodeId") 

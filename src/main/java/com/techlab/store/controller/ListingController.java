@@ -121,7 +121,7 @@ public class ListingController {
         }else {
             log.info("🔔 GET normal listing...");
             response.put("listing", listingMapper.toDto(entity));
-            if(fallow) listingService.IncVisits(id);
+            //if(fallow) listingService.IncVisits(id);
         }
          return ResponseEntity.ok(response);
     }
